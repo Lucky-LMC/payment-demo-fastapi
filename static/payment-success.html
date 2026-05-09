@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>支付成功</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .success-container {
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 40px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .success-icon {
+            font-size: 80px;
+            color: #52c41a;
+            margin-bottom: 20px;
+            animation: scaleIn 0.5s ease-out;
+        }
+        
+        @keyframes scaleIn {
+            from {
+                transform: scale(0);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        .success-title {
+            font-size: 28px;
+            color: #333;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        
+        .success-subtitle {
+            font-size: 16px;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        
+        .payment-details {
+            background: #f5f5f5;
+            border-radius: 10px;
+            padding: 25px;
+            margin: 30px 0;
+            text-align: left;
+        }
+        
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 12px 0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+        
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+        
+        .detail-label {
+            color: #666;
+            font-weight: 500;
+        }
+        
+        .detail-value {
+            color: #333;
+            font-weight: bold;
+        }
+        
+        .amount {
+            color: #ff4d4f;
+            font-size: 24px;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+        
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+        
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+        
+        .error {
+            color: #ff4d4f;
+            padding: 20px;
+            background: #fff2f0;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .countdown {
+            color: #1890ff;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="success-container">
+        <div id="content">
+            <div class="loading">正在加载支付信息...</div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '';
+        
+        // 获取URL参数
+        function getQueryParam(param) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(param);
+        }
+        
+        // 格式化时间
+        function formatTime(isoString) {
+            if (!isoString) return '未知';
+            const date = new Date(isoString);
+            return date.toLocaleString('zh-CN', {
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit'
+            });
+        }
+        
+        // 加载订单信息
+        async function loadOrderInfo() {
+            const orderId = getQueryParam('order_id');
+            
+            if (!orderId) {
+                showError('订单号不存在');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/order/${orderId}`);
+                
+                if (!response.ok) {
+                    throw new Error('订单不存在');
+                }
+                
+                const order = await response.json();
+                displayOrderInfo(order);
+                
+            } catch (error) {
+                console.error('加载订单失败:', error);
+                showError('加载订单信息失败: ' + error.message);
+            }
+        }
+        
+        // 显示订单信息
+        function displayOrderInfo(order) {
+            const content = document.getElementById('content');
+            
+            const statusIcon = order.status === 'success' ? '✅' : '⏳';
+            const statusText = order.status === 'success' ? '支付成功' : '待支付';
+            const statusColor = order.status === 'success' ? '#52c41a' : '#faad14';
+            
+            content.innerHTML = `
+                <div class="success-icon">${statusIcon}</div>
+                <div class="success-title" style="color: ${statusColor}">${statusText}</div>
+                <div class="success-subtitle">感谢您的购买！</div>
+                
+                <div class="payment-details">
+                    <div class="detail-row">
+                        <span class="detail-label">📄 商品名称</span>
+                        <span class="detail-value">${order.document_title}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">💰 支付金额</span>
+                        <span class="detail-value amount">¥${order.amount.toFixed(2)}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">📋 订单号</span>
+                        <span class="detail-value" style="font-size: 12px;">${order.order_id}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">💳 支付方式</span>
+                        <span class="detail-value">${getPaymentTypeName(order.payment_type)} - 码支付</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">📅 创建时间</span>
+                        <span class="detail-value">${formatTime(order.created_at)}</span>
+                    </div>
+                    ${order.paid_at ? `
+                    <div class="detail-row">
+                        <span class="detail-label">✅ 支付时间</span>
+                        <span class="detail-value">${formatTime(order.paid_at)}</span>
+                    </div>
+                    ` : ''}
+                    <div class="detail-row">
+                        <span class="detail-label">📊 订单状态</span>
+                        <span class="detail-value" style="color: ${statusColor}">${order.status_text}</span>
+                    </div>
+                </div>
+                
+                <div class="action-buttons">
+                    ${order.status === 'success' ? `
+                        <a href="view.html?id=${order.document_id}" class="btn btn-primary">
+                            📖 立即阅读
+                        </a>
+                    ` : `
+                        <button class="btn btn-primary" onclick="checkPaymentStatus()">
+                            🔄 刷新状态
+                        </button>
+                    `}
+                    <a href="index.html" class="btn btn-secondary">
+                        🏠 返回首页
+                    </a>
+                </div>
+                
+            `;
+        }
+        
+        // 获取支付方式名称
+        function getPaymentTypeName(type) {
+            const names = {
+                'alipay': '支付宝',
+                'wxpay': '微信支付',
+                'qqpay': 'QQ钱包'
+            };
+            return names[type] || type;
+        }
+        
+        // 检查支付状态
+        async function checkPaymentStatus() {
+            const orderId = getQueryParam('order_id');
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/check-payment/${orderId}`);
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    // 重新加载页面显示最新状态
+                    location.reload();
+                } else {
+                    alert('订单仍在待支付状态，请完成支付后再刷新');
+                }
+            } catch (error) {
+                alert('查询失败: ' + error.message);
+            }
+        }
+        
+        // 显示错误
+        function showError(message) {
+            const content = document.getElementById('content');
+            content.innerHTML = `
+                <div class="error">
+                    <h3>❌ 错误</h3>
+                    <p>${message}</p>
+                </div>
+                <div class="action-buttons">
+                    <a href="index.html" class="btn btn-secondary">
+                        🏠 返回首页
+                    </a>
+                </div>
+            `;
+        }
+        
+        // 页面加载完成后加载订单信息
+        document.addEventListener('DOMContentLoaded', loadOrderInfo);
+    </script>
+</body>
+</html>

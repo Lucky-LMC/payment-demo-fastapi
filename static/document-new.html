@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>文档预览 - 支付购买</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(255,255,255,0.2);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            text-decoration: none;
+            transition: all 0.3s;
+        }
+
+        .back-btn:hover {
+            background: rgba(255,255,255,0.3);
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .doc-info {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+
+        .doc-title {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .doc-meta {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            color: #666;
+        }
+
+        .price {
+            font-size: 28px;
+            color: #e74c3c;
+            font-weight: bold;
+        }
+
+        .preview-section {
+            margin-bottom: 30px;
+        }
+
+        .preview-title {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .preview-content {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            line-height: 1.6;
+            color: #555;
+            white-space: pre-wrap;
+        }
+
+        .blur-text {
+            background: #f0f0f0;
+            color: #999;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            margin-top: 15px;
+            filter: blur(1px);
+        }
+
+        .payment-section {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            color: white;
+        }
+
+        .payment-title {
+            font-size: 22px;
+            margin-bottom: 20px;
+        }
+
+        .payment-method-selector {
+            margin-bottom: 20px;
+        }
+
+        .payment-methods {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .payment-method {
+            background: rgba(255,255,255,0.2);
+            border: 2px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            min-width: 120px;
+        }
+
+        .payment-method.active {
+            background: rgba(255,255,255,0.4);
+            border-color: rgba(255,255,255,0.6);
+            transform: translateY(-2px);
+        }
+
+        .payment-method:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-1px);
+        }
+
+        .payment-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .pay-btn {
+            background: rgba(255,255,255,0.2);
+            border: 2px solid rgba(255,255,255,0.3);
+            color: white;
+            padding: 15px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-size: 16px;
+            min-width: 200px;
+        }
+
+        .pay-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateY(-2px);
+        }
+
+        .pay-btn:active {
+            transform: translateY(0);
+        }
+
+        /* 支付弹窗 */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            z-index: 1000;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .modal-content {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            border-radius: 15px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translate(-50%, -60%);
+                opacity: 0;
+            }
+            to {
+                transform: translate(-50%, -50%);
+                opacity: 1;
+            }
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 30px;
+            cursor: pointer;
+            color: #999;
+        }
+
+        .close-btn:hover {
+            color: #333;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 20px;
+        }
+
+        .payment-info {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: left;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .info-row:last-child {
+            border-bottom: none;
+        }
+
+        .status-display {
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            font-weight: bold;
+        }
+
+        .status-pending {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .test-btn {
+            background: #ff6b6b !important;
+            color: white !important;
+            border: 2px solid #ff4444 !important;
+            padding: 15px 30px !important;
+            border-radius: 10px !important;
+            cursor: pointer !important;
+            font-size: 16px !important;
+            font-weight: bold !important;
+            margin-top: 20px !important;
+            transition: all 0.3s !important;
+            display: block !important;
+            width: 100% !important;
+            text-align: center !important;
+            z-index: 9999 !important;
+            position: relative !important;
+        }
+
+        .test-btn:hover {
+            background: #ff5252 !important;
+            transform: translateY(-2px) !important;
+            box-shadow: 0 4px 8px rgba(255,107,107,0.3) !important;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 600px) {
+            .doc-meta {
+                flex-direction: column;
+                gap: 10px;
+            }
+            
+            .payment-methods {
+                flex-direction: column;
+            }
+            
+            .payment-method {
+                min-width: auto;
+            }
+            
+            .payment-buttons {
+                flex-direction: column;
+            }
+            
+            .pay-btn {
+                min-width: auto;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="index.html" class="back-btn">← 返回首页</a>
+    
+    <div class="container">
+        <div class="header">
+            <h1>📚 文档付费阅读</h1>
+            <p>高质量内容，值得付费</p>
+        </div>
+        
+        <div class="content">
+            <div id="documentContent">
+                <div class="loading">正在加载文档信息...</div>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // 全局变量
+        const API_BASE = '';
+        let currentDocId = null;
+        let selectedPaymentType = 'alipay'; // 默认支付宝
+
+        // 获取URL参数
+        function getUrlParam(name) {
+            const urlParams = new URLSearchParams(window.location.search);
+            return urlParams.get(name);
+        }
+
+        // 页面加载
+        document.addEventListener('DOMContentLoaded', function() {
+            currentDocId = getUrlParam('id');
+            if (!currentDocId) {
+                showError('文档ID不存在');
+                return;
+            }
+            loadDocument();
+        });
+
+        // 加载文档信息
+        async function loadDocument() {
+            try {
+                console.log('📖 加载文档ID:', currentDocId);
+                
+                const response = await fetch(`${API_BASE}/api/documents/${currentDocId}`);
+                if (!response.ok) {
+                    throw new Error('文档不存在');
+                }
+                
+                const doc = await response.json();
+                console.log('📖 文档信息:', doc);
+                
+                displayDocument(doc);
+                
+            } catch (error) {
+                console.error('❌ 加载文档失败:', error);
+                showError('加载文档失败: ' + error.message);
+            }
+        }
+
+        // 显示文档信息
+        function displayDocument(doc) {
+            const content = document.getElementById('documentContent');
+            content.innerHTML = `
+                <div class="doc-info">
+                    <div class="doc-title">${doc.title}</div>
+                    <div class="doc-meta">
+                        <div class="meta-item">👤 作者: ${doc.author || '未知'}</div>
+                        <div class="meta-item price">💰 ¥${doc.price.toFixed(2)}</div>
+                    </div>
+                </div>
+                
+                <div class="preview-section">
+                    <div class="preview-title">
+                        <span>📖</span>
+                        <span>预览内容</span>
+                    </div>
+                    <div class="preview-content">${doc.preview}</div>
+                    <div class="blur-text">
+                        后续精彩内容需要付费解锁...
+                    </div>
+                </div>
+                
+                <div class="payment-section">
+                    <div class="payment-title">💳 选择支付方式</div>
+                    
+                    <div class="payment-method-selector">
+                        <div class="payment-methods">
+                            <div class="payment-method active" data-type="alipay" onclick="selectPaymentMethod('alipay')">
+                                📱 支付宝
+                            </div>
+                            <div class="payment-method" data-type="wxpay" onclick="selectPaymentMethod('wxpay')">
+                                💬 微信支付
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="payment-buttons">
+                        <button class="pay-btn" onclick="startQRPayment()">
+                            🚀 立即支付<br>
+                            <small id="paymentTypeText">支付宝扫码</small>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 选择支付方式
+        function selectPaymentMethod(type) {
+            selectedPaymentType = type;
+            
+            // 更新UI状态
+            document.querySelectorAll('.payment-method').forEach(el => {
+                el.classList.remove('active');
+            });
+            document.querySelector(`[data-type="${type}"]`).classList.add('active');
+            
+            // 更新按钮文字
+            const typeText = type === 'alipay' ? '支付宝扫码' : '微信扫码';
+            document.getElementById('paymentTypeText').textContent = typeText;
+            
+            console.log('💳 选择支付方式:', type);
+        }
+
+        // 扫码支付
+        async function startQRPayment() {
+            try {
+                console.log('🚀 开始扫码支付');
+                console.log('💳 支付方式:', selectedPaymentType);
+                
+                const response = await fetch(`${API_BASE}/api/create-payment`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        document_id: parseInt(currentDocId),
+                        payment_type: selectedPaymentType
+                    })
+                });
+                
+                const data = await response.json();
+                console.log('💳 支付订单创建结果:', data);
+                
+                // 直接跳转到支付页面
+                if (data.payment_url) {
+                    console.log('🔄 跳转到支付页面:', data.payment_url);
+                    window.location.href = data.payment_url;
+                } else {
+                    throw new Error(data.message || '创建支付订单失败');
+                }
+                
+            } catch (error) {
+                console.error('❌ 创建支付失败:', error);
+                alert('创建支付失败: ' + error.message);
+            }
+        }
+
+        // 显示错误
+        function showError(message) {
+            const content = document.getElementById('documentContent');
+            content.innerHTML = `
+                <div class="error">
+                    <h3>❌ 错误</h3>
+                    <p>${message}</p>
+                </div>
+            `;
+        }
+
+    </script>
+</body>
+</html>
